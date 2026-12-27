@@ -5,7 +5,7 @@ Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -75,6 +75,10 @@ They stay with your orders, because they are payment records. When you permanent
 File and folder names are long and random, so they can't be guessed. For extra protection, ask your host to block web access to the `transfer-proof-` folder in your uploads.
 
 == Changelog ==
+
+= 1.1.0 =
+* Fixed: guests who came back later to send a receipt were asked to confirm their email again instead of seeing that it had arrived.
+* Added connection points for add-ons, such as Transfer Proof Pro.
 
 = 1.0.0 =
 * First version.

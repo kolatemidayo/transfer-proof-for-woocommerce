@@ -25,12 +25,14 @@ add_filter(
  * @param string   $which  Class name.
  * @param WC_Order $order  Order.
  * @param string   $detail Sender name or reason.
+ * @return bool Whether it was handed to the mail system.
  */
 function trpf_send( $which, $order, $detail ) {
 	$all = WC()->mailer()->get_emails();
 	if ( isset( $all[ $which ] ) ) {
-		$all[ $which ]->trigger( $order, $detail );
+		return (bool) $all[ $which ]->trigger( $order, $detail );
 	}
+	return false;
 }
 add_action(
 	'trpf_proof_added',

@@ -165,6 +165,13 @@ function trpf_card( $order, $back ) {
 			echo '<label>' . esc_html__( 'Or write your own message', 'transfer-proof-for-woocommerce' ) . '<textarea name="own" rows="2" maxlength="300"></textarea></label></fieldset><button class="button">' . esc_html__( 'Send to customer', 'transfer-proof-for-woocommerce' ) . '</button></form></details>';
 		}
 	}
+	/**
+	 * End of one transfer card.
+	 *
+	 * @param WC_Order $order Order.
+	 * @param string   $back  "list" or "order".
+	 */
+	do_action( 'trpf_card_end', $order, $back );
 	echo '</div></div>';
 }
 
@@ -224,7 +231,9 @@ function trpf_notice() {
 		'newer'     => array( 'warning', __( 'The customer sent a newer proof for order #%s. Please check that one.', 'transfer-proof-for-woocommerce' ) ),
 	);
 	if ( isset( $all[ $code ] ) ) {
-		echo '<div class="notice notice-' . esc_attr( $all[ $code ][0] ) . ' is-dismissible"><p>' . esc_html( sprintf( $all[ $code ][1], $n ) ) . '</p></div>';
+		echo '<div class="notice notice-' . esc_attr( $all[ $code ][0] ) . ' is-dismissible"><p>' . esc_html( sprintf( $all[ $code ][1], $n ) ) . '</p>';
+		do_action( 'trpf_notice_end', $order, $code );
+		echo '</div>';
 	}
 }
 add_action(
@@ -247,6 +256,28 @@ add_filter(
  * The Bank transfers screen.
  */
 function trpf_screen() {
+	/**
+	 * Extra tabs for this screen: slug => label. Each is printed by the action trpf_tab_{slug}.
+	 *
+	 * @param array $tabs Tabs.
+	 */
+	$tabs = (array) apply_filters( 'trpf_tabs', array() );
+	$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only picks which tab to show.
+	$tab  = isset( $tabs[ $tab ] ) ? $tab : '';
+	echo '<div class="wrap trpf-wrap"><h1>' . esc_html__( 'Bank transfers', 'transfer-proof-for-woocommerce' ) . '</h1>';
+	if ( $tabs ) {
+		echo '<nav class="nav-tab-wrapper trpf-tabs">';
+		foreach ( array( '' => __( 'Transfers', 'transfer-proof-for-woocommerce' ) ) + $tabs as $k => $label ) {
+			$url = admin_url( 'admin.php?page=transfer-proof' . ( '' === $k ? '' : '&tab=' . $k ) );
+			echo '<a class="nav-tab' . ( $k === $tab ? ' nav-tab-active" aria-current="page' : '' ) . '" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
+		}
+		echo '</nav>';
+	}
+	if ( '' !== $tab ) {
+		do_action( 'trpf_tab_' . $tab ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- starts with our prefix.
+		echo '</div>';
+		return;
+	}
 	$bacs     = WC()->payment_gateways()->payment_gateways();
 	$bacs     = isset( $bacs['bacs'] ) ? $bacs['bacs'] : null;
 	$accounts = array_filter(
@@ -258,7 +289,6 @@ function trpf_screen() {
 	$settings = admin_url( 'admin.php?page=wc-settings&tab=checkout&section=bacs' );
 	$waiting  = trpf_waiting_orders();
 
-	echo '<div class="wrap trpf-wrap"><h1>' . esc_html__( 'Bank transfers', 'transfer-proof-for-woocommerce' ) . '</h1>';
 	trpf_notice();
 	if ( array( 'bacs' ) === trpf_methods() && ( ! $bacs || 'yes' !== $bacs->enabled || ! $accounts ) ) {
 		echo '<div class="notice notice-warning inline"><p><strong>' . esc_html__( 'One step left:', 'transfer-proof-for-woocommerce' ) . '</strong> ' . esc_html__( 'turn on Direct bank transfer and add your account details, so customers know where to pay.', 'transfer-proof-for-woocommerce' ) . '</p><p><a class="button button-primary" href="' . esc_url( $settings ) . '">' . esc_html__( 'Add your bank details', 'transfer-proof-for-woocommerce' ) . '</a></p></div>';
@@ -288,12 +318,20 @@ function trpf_screen() {
 		}
 	);
 	if ( $quiet ) {
-		echo '<h2>' . esc_html__( 'Waiting for the customer', 'transfer-proof-for-woocommerce' ) . '</h2><table class="widefat striped trpf-quiet"><thead><tr><th>' . esc_html__( 'Order', 'transfer-proof-for-woocommerce' ) . '</th><th>' . esc_html__( 'Amount', 'transfer-proof-for-woocommerce' ) . '</th><th>' . esc_html__( 'Status', 'transfer-proof-for-woocommerce' ) . '</th></tr></thead><tbody>';
+		echo '<h2>' . esc_html__( 'Waiting for the customer', 'transfer-proof-for-woocommerce' ) . '</h2><table class="widefat striped trpf-quiet"><thead><tr><th>' . esc_html__( 'Order', 'transfer-proof-for-woocommerce' ) . '</th><th>' . esc_html__( 'Amount', 'transfer-proof-for-woocommerce' ) . '</th><th>' . esc_html__( 'Status', 'transfer-proof-for-woocommerce' ) . '</th>';
+		$more = has_action( 'trpf_quiet_actions' );
+		echo ( $more ? '<th>' . esc_html__( 'Remind the customer', 'transfer-proof-for-woocommerce' ) . '</th>' : '' ) . '</tr></thead><tbody>';
 		foreach ( $quiet as $o ) {
 			$when = $o->get_date_created() ? human_time_diff( $o->get_date_created()->getTimestamp() ) : '';
 			/* translators: %s: time, for example "2 hours". */
 			$text = 'rejected' === trpf_state( $o ) ? __( 'Asked for another proof', 'transfer-proof-for-woocommerce' ) : sprintf( __( 'No proof yet, ordered %s ago', 'transfer-proof-for-woocommerce' ), $when );
-			echo '<tr><td><a href="' . esc_url( $o->get_edit_order_url() ) . '">' . esc_html( '#' . $o->get_order_number() . ' ' . $o->get_formatted_billing_full_name() ) . '</a></td><td>' . esc_html( trpf_total( $o ) ) . '</td><td>' . esc_html( $text ) . '</td></tr>';
+			echo '<tr><td><a href="' . esc_url( $o->get_edit_order_url() ) . '">' . esc_html( '#' . $o->get_order_number() . ' ' . $o->get_formatted_billing_full_name() ) . '</a></td><td>' . esc_html( trpf_total( $o ) ) . '</td><td>' . esc_html( apply_filters( 'trpf_quiet_status', $text, $o ) ) . '</td>';
+			if ( $more ) {
+				echo '<td class="trpf-acts">';
+				do_action( 'trpf_quiet_actions', $o );
+				echo '</td>';
+			}
+			echo '</tr>';
 		}
 		echo '</tbody></table>';
 	}

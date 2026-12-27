@@ -20,6 +20,44 @@ function trpf_order_link( $order ) {
 }
 
 /**
+ * Signature that proves this browser has already seen the order page.
+ *
+ * @param WC_Order $order Order.
+ * @param int      $end   When it stops working.
+ * @return string
+ */
+function trpf_seen_sign( $order, $end ) {
+	return wp_hash( 'trpf_seen|' . $order->get_id() . '|' . $order->get_order_key() . '|' . $end, 'nonce' );
+}
+
+/**
+ * Remember, for one hour, that this browser was allowed to see the order. Call it only after
+ * checking a nonce that is printed on the order page itself.
+ *
+ * WooCommerce asks guests to confirm their email on every load of an older order, so without
+ * this they would never see the result of sending a file.
+ *
+ * @param WC_Order $order Order.
+ */
+function trpf_remember( $order ) {
+	$end = time() + HOUR_IN_SECONDS;
+	wc_setcookie( 'trpf_seen_' . $order->get_id(), $end . '-' . trpf_seen_sign( $order, $end ), $end, is_ssl(), true );
+}
+add_filter(
+	'woocommerce_order_email_verification_required',
+	function ( $ask, $order ) {
+		$name = $order instanceof WC_Order ? 'trpf_seen_' . $order->get_id() : '';
+		if ( ! $ask || '' === $name || empty( $_COOKIE[ $name ] ) ) {
+			return $ask;
+		}
+		$part = explode( '-', sanitize_text_field( wp_unslash( $_COOKIE[ $name ] ) ), 2 );
+		return ! ( 2 === count( $part ) && (int) $part[0] > time() && hash_equals( trpf_seen_sign( $order, (int) $part[0] ), $part[1] ) );
+	},
+	10,
+	2
+);
+
+/**
  * Messages shown after an upload.
  *
  * @param string $code Result code.
@@ -197,6 +235,7 @@ function trpf_handle_upload() {
 	} elseif ( ! wp_verify_nonce( $nonce, 'trpf_upload_' . $id ) ) {
 		$result = new WP_Error( 'old' );
 	} else {
+		trpf_remember( $order );
 		$sender = isset( $_POST['sender'] ) ? mb_substr( sanitize_text_field( wp_unslash( $_POST['sender'] ) ), 0, 80 ) : '';
 		$file   = isset( $_FILES['proof'] ) && ! is_array( $_FILES['proof']['name'] ) ? $_FILES['proof'] : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- checked in trpf_add_proof().
 		$result = trpf_add_proof( $order, $file, $sender );

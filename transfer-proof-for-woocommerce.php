@@ -3,7 +3,7 @@
  * Plugin Name:       Transfer Proof for WooCommerce – Bank Transfer Receipt Upload
  * Plugin URI:        https://witiworld.ng/transfer-proof/
  * Description:       Customers who pay by bank transfer upload their receipt, and you confirm every transfer from one screen. Warns you when a receipt picture has been used before.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'TRPF_VERSION', '1.0.0' );
+define( 'TRPF_VERSION', '1.1.0' );
 define( 'TRPF_FILE', __FILE__ );
 define( 'TRPF_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TRPF_URL', plugin_dir_url( __FILE__ ) );

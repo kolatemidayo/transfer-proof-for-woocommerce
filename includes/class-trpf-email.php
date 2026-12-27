@@ -42,8 +42,10 @@ abstract class TRPF_Email extends WC_Email {
 	 *
 	 * @param WC_Order $order  Order.
 	 * @param string   $detail Sender name or reason.
+	 * @return bool Whether it was handed to the mail system.
 	 */
 	public function trigger( $order, $detail = '' ) {
+		$sent = false;
 		$this->setup_locale();
 		$this->object                         = $order;
 		$this->detail                         = $detail;
@@ -52,9 +54,10 @@ abstract class TRPF_Email extends WC_Email {
 			$this->recipient = $order->get_billing_email();
 		}
 		if ( $this->is_enabled() && $this->get_recipient() ) {
-			$this->send( $this->get_recipient(), $this->get_subject(), $this->get_content(), $this->get_headers(), $this->get_attachments() );
+			$sent = (bool) $this->send( $this->get_recipient(), $this->get_subject(), $this->get_content(), $this->get_headers(), $this->get_attachments() );
 		}
 		$this->restore_locale();
+		return $sent;
 	}
 
 	/**
