@@ -1,0 +1,17 @@
+.trpf{border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:10px;padding:20px;margin:0 0 32px}
+.trpf h2{margin:0 0 8px;font-size:1.35em;line-height:1.25}
+.trpf p{margin:0 0 14px}
+.trpf-pay{margin:0 0 16px;padding:0}
+.trpf-pay>div{padding:8px 0;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.trpf-pay dt{font-weight:400;font-size:.9em;margin:0}
+.trpf-pay dd{margin:0;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.trpf .trpf-copy{min-height:44px;min-width:72px;padding:6px 14px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:400;cursor:pointer}
+.trpf label{display:block;font-weight:600;margin:0 0 6px}
+.trpf input[type=file],.trpf input[type=text]{display:block;width:100%;max-width:100%;box-sizing:border-box;min-height:46px;font-size:16px}
+.trpf input[type=file]{padding:9px;border:1px dashed currentColor;border-radius:8px}
+.trpf button[type=submit]{min-height:48px;width:100%}
+.trpf button[aria-disabled=true]{opacity:.65}
+.trpf summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline}
+.trpf .trpf-bad{background:#fdecea;color:#7a1710;border-radius:8px;padding:10px 14px}
+.trpf [hidden]{display:none}
+@media(min-width:600px){.trpf button[type=submit]{width:auto}}
